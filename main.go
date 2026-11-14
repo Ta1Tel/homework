@@ -1,51 +1,87 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"os"
+	"strings"
+	"sync"
+	"time"
+)
 
-type User struct {
-	ID   int
-	Name string
-	Age  int
+type Result struct {
+	Level   string
+	Message string
 }
 
-func Add(users *[]*User, id int, name string, age int) {
-	*users = append(*users, &User{ID: id, Name: name, Age: age})
-}
+func check(line string) (Result, bool) {
+	first := strings.Index(line, "|")
 
-func Update(users []*User, id int, name string, age int) {
-	for _, u := range users {
-		if u.ID == id {
-			if name != "" {
-				u.Name = name
-			}
-			if age > 0 {
-				u.Age = age
-			}
-			return
-		}
+	if first == -1 {
+		return Result{}, false
 	}
-}
 
-func Delete(users *[]*User, id int) {
-	for i, u := range *users {
-		if u.ID == id {
-			*users = append((*users)[:i], (*users)[i+1:]...)
-			return
-		}
-	}
+	last := strings.LastIndex(line, "|")
+	return Result{Level: line[:first], Message: line[last+1:]}, true
 }
 
 func main() {
-	var users []*User
+	start := time.Now()
 
-	Add(&users, 1, "Иванв", 25)
-	Add(&users, 2, "Мария", 30)
-	Add(&users, 3, "Пётр", 22)
+	data, err := os.ReadFile("logs.txt")
 
-	Update(users, 1, "Иван Петров", 26)
-	Delete(&users, 2)
-
-	for _, u := range users {
-		fmt.Printf("ID: %d Имя: %s Возраст: %d\n", u.ID, u.Name, u.Age)
+	if err != nil {
+		panic(err)
 	}
+
+	results := make(chan Result) // буфер 1000 если что был
+
+	const ChunkSize = 1000
+
+	var wg sync.WaitGroup
+
+	wg.Add(1)
+
+	go func() {
+		defer wg.Done()
+
+		n := 0
+
+		for _, line := range strings.Split(string(data), "\n") {
+			if line == "" {
+				continue
+			}
+
+			if r, ok := check(line); ok {
+				results <- r
+			}
+
+			n++
+
+			if n%ChunkSize == 0 {
+				results <- Result{Level: "CHUNK"}
+			}
+		}
+		close(results)
+	}()
+
+	counts := make(map[string]int)
+
+	total := 0
+
+	for r := range results {
+		if r.Level == "CHUNK" {
+			fmt.Printf("INFO=%d WARN=%d ERROR=%d всего=%d\n",
+				counts["INFO"], counts["WARN"], counts["ERROR"], total)
+			continue
+		}
+		counts[r.Level]++
+		total++
+	}
+
+	wg.Wait()
+
+	fmt.Printf("ИТОГ: INFO=%d WARN=%d ERROR=%d всего=%d Ошибок=%.2f%%\n",
+		counts["INFO"], counts["WARN"], counts["ERROR"], total,
+		float64(counts["ERROR"])/float64(total)*100)
+	fmt.Printf("Время: %v\n", time.Since(start))
 }
