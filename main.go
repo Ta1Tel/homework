@@ -8,19 +8,35 @@ import (
 	"sync"
 
 	"github.com/go-chi/chi"
+	//   "github.com/go-chi/chi"
+	// httpSwager "github.com/swaggo/http-swagger"  убрать коммент!!!!
+	// _"name/docs"
 )
 
+// @title Name
+// @version 1.48.7
+// @description hi
+// @termsOfService http://swagger.io/terms/
+
+// @host localhost:8080
+// @BasePaths /
 func main() {
 	r := chi.NewRouter()
 
 	r.HandleFunc("/", Health)
 	r.Mount("/users/", HandelUsers())
-
+	r.Get("/swagger/*", httpSwagger.WrapHendler)
 	http.ListenAndServe(":8080", r)
 }
 
 // ========== Живой ли сервер ==============
-
+// @HealthCheck
+// @Sumerry server alive?
+// @Description coolfuncionverymuch
+// @Tags Health
+// @produce json
+// @success 200{string} string"Server work"
+// @Router / [get]
 func Health(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, "Server work")
 }
@@ -76,6 +92,18 @@ func HandelUsers() http.Handler {
 
 	return r
 }
+
+// GetUsers godoc
+// @Sumerry getUser
+// @Description cool
+// @Tags Users
+// @Accept json
+// @Produce json
+// @Params request body RequestGetUsers false "filterpolsovtelya"
+// @Success 200 {array} User
+// @Failure 400 {object} map[string]string
+// @Failure 404 {object} map[string]string
+// @Router /users/ [get]
 func getUsers(w http.ResponseWriter, r *http.Request) {
 	var req RequestGetUsers
 
@@ -120,6 +148,18 @@ func getUsers(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, 200, result)
 }
+
+// PostUsers godoc
+// @Sumerry CreateUser
+// @Description ochencool
+// @Tags Users
+// @Accept json
+// @Produce json
+// @Params request body RequestCreateUsers false "filterpolsovtelya"
+// @Success 200 {array} User
+// @Failure 400 {object} map[string]string
+// @Failure 404 {object} map[string]string
+// @Router /users/ [post]
 func postUser(w http.ResponseWriter, r *http.Request) {
 	var req RequestCreateUsers
 
@@ -141,6 +181,18 @@ func postUser(w http.ResponseWriter, r *http.Request) {
 	NextIdUsers++
 	writeJSON(w, 201, newUser)
 }
+
+// DeleteByIDUsers godoc
+// @Sumerry DeleteByIDUser
+// @Description ochencoolfjkjk
+// @Tags Users
+// @Accept json
+// @Produce json
+// @Params request body RequestDeleteByIDUsers false "filterpolsovtelya"
+// @Success 200 {array} User
+// @Failure 400 {object} map[string]string
+// @Failure 404 {object} map[string]string
+// @Router /users/ [delete]
 func deleteByID(w http.ResponseWriter, r *http.Request) {
 	var req RequestDeleteByIDUsers
 
@@ -166,6 +218,18 @@ func deleteByID(w http.ResponseWriter, r *http.Request) {
 	Users[Id].deleteAt = true
 	writeJSON(w, 410, "пользоватьтель удален")
 }
+
+// PutUsers godoc
+// @Sumerry PutUser
+// @Description ochencoolsrtw
+// @Tags Users
+// @Accept json
+// @Produce json
+// @Params request body RequestPutUsers false "filterpolsovtelya"
+// @Success 200 {array} User
+// @Failure 400 {object} map[string]string
+// @Failure 404 {object} map[string]string
+// @Router /users/ [put]
 func Put(w http.ResponseWriter, r *http.Request) {
 	var req RequestPutUsers
 
